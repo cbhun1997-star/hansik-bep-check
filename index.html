@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한식 매장 BEP 점검</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --panel:#ffffff; --panel-2:#fbfcfd;
+    --ink:#141a22; --ink-2:#4a5866; --ink-3:#7b8896;
+    --line:#e4e9ee; --line-2:#eef2f5;
+    --accent:#1f5f8b; --accent-soft:#e7f0f6;
+    --good:#1f8a5b; --good-soft:#e5f4ec;
+    --warn:#b7791f; --warn-soft:#fbf1dc;
+    --bad:#c0392b;  --bad-soft:#fbeae7;
+    --mute:#8a97a4; --mute-soft:#eef1f4;
+    --shadow:0 1px 2px rgba(20,26,34,.05),0 6px 20px rgba(20,26,34,.06);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f141a; --panel:#161d25; --panel-2:#131920;
+      --ink:#e9eef3; --ink-2:#a9b6c2; --ink-3:#76838f;
+      --line:#26313c; --line-2:#1e2731;
+      --accent:#5aa9dd; --accent-soft:#16303f;
+      --good:#4cc38a; --good-soft:#12271d;
+      --warn:#e0b053; --warn-soft:#2e2612;
+      --bad:#f0776a; --bad-soft:#331916;
+      --mute:#8593a0; --mute-soft:#1c242d;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"]{
+    --bg:#f4f6f8; --panel:#ffffff; --panel-2:#fbfcfd;
+    --ink:#141a22; --ink-2:#4a5866; --ink-3:#7b8896;
+    --line:#e4e9ee; --line-2:#eef2f5; --accent:#1f5f8b; --accent-soft:#e7f0f6;
+    --good:#1f8a5b; --good-soft:#e5f4ec; --warn:#b7791f; --warn-soft:#fbf1dc;
+    --bad:#c0392b; --bad-soft:#fbeae7; --mute:#8a97a4; --mute-soft:#eef1f4;
+  }
+  :root[data-theme="dark"]{
+    --bg:#0f141a; --panel:#161d25; --panel-2:#131920;
+    --ink:#e9eef3; --ink-2:#a9b6c2; --ink-3:#76838f;
+    --line:#26313c; --line-2:#1e2731; --accent:#5aa9dd; --accent-soft:#16303f;
+    --good:#4cc38a; --good-soft:#12271d; --warn:#e0b053; --warn-soft:#2e2612;
+    --bad:#f0776a; --bad-soft:#331916; --mute:#8593a0; --mute-soft:#1c242d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",system-ui,-apple-system,sans-serif;
+    line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1160px;margin:0 auto;padding:26px 20px 64px}
+  .tnum{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+  .info{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--accent-soft);color:var(--accent);
+    border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600;margin-bottom:20px}
+  header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+  h1{font-size:23px;letter-spacing:-.01em;margin:0 0 4px;text-wrap:balance}
+  .sub{color:var(--ink-2);font-size:13.5px;margin:0}
+  .sub code{background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:5px;font-size:12.5px}
+  .meta{text-align:right;color:var(--ink-3);font-size:12px;line-height:1.7}
+  .meta .month{display:inline-block;font-size:15px;font-weight:700;color:var(--ink);
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 12px;margin-bottom:6px}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin-bottom:22px}
+  .tab{appearance:none;border:none;background:none;cursor:pointer;font:inherit;
+    padding:10px 15px 11px;font-size:13.5px;font-weight:600;color:var(--ink-3);
+    border-bottom:2px solid transparent;margin-bottom:-2px;border-radius:8px 8px 0 0;
+    display:flex;align-items:center;gap:7px;transition:color .12s,background .12s}
+  .tab:hover{color:var(--ink-2);background:var(--panel-2)}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .tab .code{font-size:11px;color:var(--ink-3);font-weight:600}
+  .tab .sig{width:9px;height:9px;border-radius:50%}
+  .sig.good{background:var(--good)} .sig.warn{background:var(--warn)}
+  .sig.bad{background:var(--bad)} .sig.mute{background:var(--mute)}
+  .panel{display:none} .panel.active{display:block}
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 22px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
+  .stat .n{font-size:26px;font-weight:750;letter-spacing:-.02em;line-height:1}
+  .stat .l{font-size:12.5px;color:var(--ink-2);margin-top:6px;display:flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .dot.good{background:var(--good)} .dot.warn{background:var(--warn)}
+  .dot.bad{background:var(--bad)} .dot.mute{background:var(--mute)}
+  .stat.good .n{color:var(--good)} .stat.warn .n{color:var(--warn)}
+  .stat.bad .n{color:var(--bad)} .stat.mute .n{color:var(--mute)}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+  .card.bad{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+  .card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 18px 12px;cursor:pointer}
+  .card-h:hover .golink{opacity:1}
+  .store{display:flex;flex-direction:column;gap:2px}
+  .store .name{font-size:16px;font-weight:700;letter-spacing:-.01em}
+  .store .code{font-size:11.5px;color:var(--ink-3);font-weight:600}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:999px;white-space:nowrap}
+  .pill.good{background:var(--good-soft);color:var(--good)}
+  .pill.warn{background:var(--warn-soft);color:var(--warn)}
+  .pill.bad{background:var(--bad-soft);color:var(--bad)}
+  .pill.mute{background:var(--mute-soft);color:var(--mute)}
+  .golink{font-size:11px;color:var(--accent);opacity:.6;padding:0 18px 10px;transition:opacity .12s}
+  .rev{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:2px 18px 14px;border-bottom:1px solid var(--line-2)}
+  .rev .grp{display:flex;flex-direction:column;gap:1px}
+  .rev .k{font-size:11px;color:var(--ink-3);font-weight:600}
+  .rev .v{font-size:15px;font-weight:700;letter-spacing:-.01em}
+  .rev .v.base{color:var(--ink-2);font-weight:600}
+  .rev .rate{font-size:13px;font-weight:750;padding:3px 9px;border-radius:7px}
+  .rev .rate.good{background:var(--good-soft);color:var(--good)}
+  .rev .rate.warn{background:var(--warn-soft);color:var(--warn)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{font-size:11px;color:var(--ink-3);font-weight:600;text-align:right;padding:9px 18px 7px;border-bottom:1px solid var(--line-2)}
+  thead th:first-child{text-align:left}
+  tbody td{padding:8px 18px;text-align:right;border-bottom:1px solid var(--line-2)}
+  tbody td:first-child{text-align:left;color:var(--ink)}
+  tbody tr:last-child td{border-bottom:none}
+  .diff{font-weight:750}
+  .diff.pos{color:var(--bad)} .diff.ok{color:var(--ink-3)} .diff.neg{color:var(--good)}
+  td .tag{display:inline-block;font-size:10.5px;font-weight:750;padding:2px 7px;border-radius:5px;white-space:nowrap}
+  .dtable td:nth-child(8){white-space:nowrap}
+  .tag.bad{background:var(--bad);color:#fff}
+  .tag.warn{background:var(--warn);color:#fff}
+  .tag.ok{background:var(--accent);color:#fff}
+  .rowflag td{background:var(--bad-soft)}
+  .subrow td:first-child{padding-left:34px;color:var(--ink-2);font-size:12.5px}
+  .card tbody tr.oprow td{border-top:2px solid var(--line);font-weight:750;padding-top:9px}
+  .card tbody tr.oprow td:first-child{color:var(--ink)}
+  .tag.good{background:var(--good);color:#fff}
+  .empty{padding:26px 18px 30px;text-align:center;color:var(--ink-3);font-size:13px}
+  .empty .big{font-size:15px;font-weight:700;color:var(--mute);margin-bottom:4px}
+  .detail-h{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .detail-h .name{font-size:19px;font-weight:750;letter-spacing:-.01em}
+  .detail-h .name .code{font-size:12px;color:var(--ink-3);font-weight:600;margin-left:8px}
+  .detail-kpis{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 13px;text-align:right}
+  .kpi .k{font-size:10.5px;color:var(--ink-3);font-weight:600}
+  .kpi .v{font-size:15px;font-weight:750;letter-spacing:-.01em}
+  .toolbar{display:flex;justify-content:flex-end;margin:0 0 8px}
+  .dtoolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+  .toggle{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-2);cursor:pointer;
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 11px}
+  .toggle input{margin:0}
+  .segwrap{display:inline-flex;align-items:center;gap:2px;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:10px;padding:3px}
+  .seg{appearance:none;border:none;background:none;font:inherit;font-size:12.5px;font-weight:650;color:var(--ink-2);
+    cursor:pointer;padding:6px 13px;border-radius:7px;transition:background .12s,color .12s;white-space:nowrap}
+  .seg:hover:not(:disabled){background:var(--panel);color:var(--ink)}
+  .seg.active{background:var(--accent);color:#fff}
+  .seg:disabled{color:var(--ink-3);opacity:.5;cursor:not-allowed}
+  .seg-div{width:1px;height:16px;background:var(--line);margin:0 5px;flex:none}
+  .seg-cap{font-size:11.5px;color:var(--ink-3);font-weight:600}
+  .dtable-wrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow-x:auto}
+  .dtable{width:100%;border-collapse:collapse;font-size:12.5px;min-width:720px}
+  .dtable thead th{position:sticky;top:0;background:var(--panel);z-index:1}
+  .dtable thead th.memoh{text-align:left}
+  .dtable td.acct{white-space:nowrap}
+  .lv1 td{background:var(--panel-2);font-weight:750}
+  .lv1 td.acct{color:var(--ink)}
+  .lv2 td.acct{padding-left:32px;color:var(--ink-2)}
+  .lv3 td.acct{padding-left:50px;color:var(--ink-3);font-size:12px}
+  .lv4 td.acct{padding-left:68px;color:var(--ink-3);font-size:11.5px}
+  .lv1.total td,.lv1.op td{border-top:2px solid var(--line)}
+  .lv1.op td{background:var(--accent-soft)}
+  .opneg{color:var(--bad);font-weight:750}
+  .zero td{opacity:.5}
+  tbody.hidezero .zero{display:none}
+  .memo-cell{text-align:left;min-width:170px}
+  .memo{width:100%;min-width:150px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);
+    border-radius:6px;padding:4px 8px;font:inherit;font-size:11.5px}
+  .memo:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent);background:var(--panel)}
+  .memo::placeholder{color:var(--ink-3);opacity:.65}
+  .memo.filled{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+  .legend{margin-top:24px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .legend h3{margin:0 0 10px;font-size:13px;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-2)}
+  .legend ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 20px}
+  .legend li{font-size:12.5px;color:var(--ink-2);display:flex;gap:8px;align-items:flex-start}
+  .legend li b{color:var(--ink)}
+  footer{margin-top:24px;color:var(--ink-3);font-size:12px;text-align:center;line-height:1.7}
+  .gate{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:20px}
+  .gate-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+    padding:26px 24px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:11px}
+  .gate-title{font-size:18px;font-weight:750;letter-spacing:-.01em}
+  .gate-sub{font-size:13px;color:var(--ink-2);margin-top:-3px}
+  .gate-input{font:inherit;font-size:15px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;
+    background:var(--panel-2);color:var(--ink)}
+  .gate-input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+  .gate-btn{font:inherit;font-size:14px;font-weight:700;padding:11px;border:none;border-radius:10px;
+    background:var(--accent);color:#fff;cursor:pointer}
+  .gate-btn:disabled{opacity:.6;cursor:progress}
+  .gate-err{font-size:12.5px;color:var(--bad);min-height:16px}
+  .refresh-btn{appearance:none;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);
+    font:inherit;font-size:12px;font-weight:700;padding:6px 11px;border-radius:8px;cursor:pointer;margin-top:8px}
+  .refresh-btn:hover:not(:disabled){background:var(--accent);color:#fff}
+  .refresh-btn:disabled{opacity:.55;cursor:progress}
+  .refresh-msg{font-size:11px;color:var(--ink-3);margin-top:5px;max-width:230px;margin-left:auto;line-height:1.45}
+  .refresh-msg.ok{color:var(--good);font-weight:600} .refresh-msg.err{color:var(--bad);font-weight:600}
+  .months{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel-2);margin-bottom:2px}
+  .mbtn{appearance:none;border:none;background:transparent;color:var(--ink-2);font:inherit;font-size:12.5px;font-weight:650;
+    padding:7px 13px;cursor:pointer;border-right:1px solid var(--line)}
+  .mbtn:last-child{border-right:none}
+  .mbtn:hover:not(.active){background:var(--mute-soft);color:var(--ink)}
+  .mbtn.active{background:var(--accent);color:#fff}
+  .mbtn:disabled{opacity:.6;cursor:progress}
+  .alarm{display:flex;align-items:center;gap:10px;border:1px solid var(--bad);background:var(--bad-soft);
+    border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13.5px;color:var(--ink);line-height:1.5}
+  .alarm.good{border-color:var(--good);background:var(--good-soft)}
+  .alarm .ico{font-size:19px;line-height:1}
+  .alarm b{font-weight:750}
+  .alarm .stores{color:var(--ink-2);font-size:12.5px}
+  @media (max-width:720px){
+    .summary{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:1fr}
+    header.top,.detail-h{align-items:flex-start}
+    .meta{text-align:left}
+    .tab .txt{display:none}
+    .tab .code{font-size:12.5px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="info" id="info">데이터 불러오는 중…</div>
+  <header class="top">
+    <div>
+      <h1>한식 매장 BEP 점검</h1>
+      <p class="sub">비용 <b>구성비</b>가 기준 BEP를 <code id="thlabel">+0.1%p</code> 초과하면 <b style="color:var(--bad)">빨강</b> · 상세 탭에서 사유(비고) 입력</p>
+      <nav class="months" id="months"></nav>
+    </div>
+    <div class="meta">
+      <div class="month" id="month">—</div><br>
+      <span id="gen"></span>
+      <div id="refresh-wrap"></div>
+    </div>
+  </header>
+  <nav class="tabs" id="tabs"></nav>
+  <section class="panel active" id="panel-summary">
+    <div id="alarm"></div>
+    <div class="summary" id="summary-stats"></div>
+    <div class="grid" id="summary-cards"></div>
+    <div class="legend">
+      <h3>판정 규칙</h3>
+      <ul>
+        <li><span class="dot bad" style="margin-top:4px"></span><span><b>🔴 기준 초과</b> — 비용 항목 구성비가 기준 BEP보다 <b id="th1">+0.1%p</b> 초과. 과도 입력 의심 → 사유 확인.</span></li>
+        <li><span class="dot warn" style="margin-top:4px"></span><span><b>🟡 주의</b> — 경계(+0.05~0.1%p) 근접.</span></li>
+        <li><span class="dot good" style="margin-top:4px"></span><span><b>🟢 정상</b> — 모든 비용 구성비 기준 이내.</span></li>
+        <li><span class="dot mute" style="margin-top:4px"></span><span><b>⚪ 대상 외</b> — 기준 BEP가 없는 신규 매장(롯데창원·왕십리역) 또는 실적 미입력.</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="panel" id="panel-detail"><div id="detail-body"></div></section>
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const fmt = n => Math.round(n).toLocaleString('ko-KR');
+const pct = n => (n == null ? '–' : n.toFixed(2) + '%');
+const SIGLABEL = { good:'🟢 정상', warn:'🟡 주의', bad:'🔴 기준 초과', mute:'⚪ 미제출' };
+let D = null, ACC = null, TH = 0.1, curDetailStore = null;
+// 가마감 단계: 이니셜(사전 목표)·미드(의지치) ‖ 가마감(점장 잠정마감)·실마감(회계 확정)
+const STAGE_META = [
+  { k:'ini',    label:'이니셜', tip:'점장 기본 목표치 · 전월 20일 전' },
+  { k:'mid',    label:'미드',   tip:'의지치(매출 활동 의지 담긴 상향 목표) · 이니셜 입력 후 3~4일 내' },
+  { k:'final',  label:'가마감', tip:'점장 잠정 마감(실적) · 익월 3일 내' },
+  { k:'actual', label:'실마감', tip:'회계 확정 실적 · 익월 15일 전후' },
+];
+const STAGE_ORDER = STAGE_META.map(m => m.k);
+const stageLabel = k => (STAGE_META.find(m => m.k === k) || { label:'이니셜' }).label;
+const accByCode = c => ACC.find(a => a.code === c);
+const isCost = a => a.k === 'sub' || (a.lv >= 2 && !/매출/.test(a.n) && a.k !== 'rev');
+const memoKey = (store, code) => `memo:${D.month}:${store}:${code}`;
+
+function startApp(data){ D = data; ACC = data.accounts; TH = data.thresholdPp; render(); }
+const b64ToBuf = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+
+// 월 전환 — manifest 의 각 월은 data-{month}.enc.json 하나에 대응. 한 번 푼 달은 캐시.
+let MONTHS = [], CUR = null, PW = '';
+const monthCache = new Map();
+const monthTitle = m => `${m.slice(0,4)}-${m.slice(4)}`;
+
+async function loadMonth(month){
+  if (monthCache.has(month)) return monthCache.get(month);
+  const r = await fetch(`data-${month}.enc.json?` + Date.now());
+  if (!r.ok) throw new Error('데이터를 불러오지 못했습니다: ' + month);
+  const data = await decryptData(await r.json(), PW);
+  monthCache.set(month, data);
+  return data;
+}
+
+async function selectMonth(month){
+  const btns = document.querySelectorAll('.mbtn');
+  btns.forEach(b => b.disabled = true);
+  try {
+    const data = await loadMonth(month);
+    CUR = month;
+    startApp(data);
+  } catch (e) {
+    document.getElementById('info').textContent = e.message;
+  } finally {
+    btns.forEach(b => { b.disabled = false; b.classList.toggle('active', b.dataset.month === CUR); });
+  }
+}
+
+function renderMonths(){
+  const el = document.getElementById('months');
+  el.innerHTML = MONTHS.map(m =>
+    `<button class="mbtn ${m.month===CUR?'active':''}" data-month="${m.month}">${monthTitle(m.month)} ${m.label}</button>`
+  ).join('');
+  el.querySelectorAll('.mbtn').forEach(b => b.onclick = () => selectMonth(b.dataset.month));
+}
+async function decryptData(enc, password){
+  const salt = b64ToBuf(enc.salt), iv = b64ToBuf(enc.iv), ct = b64ToBuf(enc.ct);
+  const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name:'PBKDF2', salt, iterations: enc.iter || 250000, hash: enc.hash || 'SHA-256' },
+    baseKey, { name:'AES-GCM', length:256 }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv }, key, ct);
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+function showGate(enc){
+  const remembered = sessionStorage.getItem('dashpw') || '';
+  const ov = document.createElement('div'); ov.className = 'gate';
+  ov.innerHTML = `<form class="gate-card" id="gateForm">
+    <div class="gate-title">🔒 한식 매장 BEP 점검</div>
+    <div class="gate-sub">열람 비밀번호를 입력하세요</div>
+    <input type="password" id="gatePw" class="gate-input" placeholder="비밀번호" autocomplete="current-password" value="${remembered.replace(/"/g,'&quot;')}">
+    <button type="submit" class="gate-btn">열기</button>
+    <div class="gate-err" id="gateErr"></div></form>`;
+  document.body.appendChild(ov);
+  const form = ov.querySelector('#gateForm'), pw = ov.querySelector('#gatePw'), err = ov.querySelector('#gateErr'), btn = ov.querySelector('.gate-btn');
+  pw.focus();
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = '여는 중…';
+    try {
+      const data = await decryptData(enc, pw.value);   // 첫 달로 비밀번호를 검증
+      PW = pw.value;
+      sessionStorage.setItem('dashpw', PW);
+      monthCache.set(CUR, data);
+      ov.remove(); renderMonths(); startApp(data);
+    } catch {
+      err.textContent = '비밀번호가 올바르지 않습니다.'; btn.disabled = false; btn.textContent = '열기'; pw.select();
+    }
+  });
+  if (remembered) form.requestSubmit();
+}
+(async () => {
+  // manifest.json 으로 볼 수 있는 달을 알아낸 뒤, 최신 달의 암호화본으로 비밀번호 게이트를 연다.
+  try {
+    const r = await fetch('manifest.json?' + Date.now());
+    if (!r.ok) throw 0;
+    MONTHS = (await r.json()).months;
+    if (!MONTHS.length) throw 0;
+  } catch {
+    document.getElementById('info').textContent = 'manifest.json 을 불러오지 못했습니다. build-data.mjs → encrypt.mjs 를 먼저 실행하세요.';
+    return;
+  }
+  CUR = MONTHS[MONTHS.length - 1].month;   // 가장 최근 달을 기본으로
+  try {
+    const r = await fetch(`data-${CUR}.enc.json?` + Date.now());
+    if (!r.ok) throw 0;
+    showGate(await r.json());
+  } catch {
+    document.getElementById('info').textContent = `data-${CUR}.enc.json 을 불러오지 못했습니다.`;
+  }
+})();
+
+function render(){
+  const SL = D.stageLabel || '이니셜';
+  document.getElementById('month').textContent = `${monthTitle(D.month)} ${SL}`;
+  document.getElementById('thlabel').textContent = `+${TH}%p`;
+  document.getElementById('th1').textContent = `+${TH}%p`;
+  const g = D.generatedAt ? new Date(D.generatedAt).toLocaleString('ko-KR') : '';
+  document.getElementById('gen').innerHTML = `출처: ${SL} 원본 · 기준 BEP<br>갱신: ${g}`;
+  document.getElementById('info').innerHTML =
+    `📥 ${monthTitle(D.month)} <b>${SL}</b> vs 기준 BEP 대조 결과입니다. 초과 항목은 상세 탭에서 사유(비고)를 확인·기록하세요.`;
+  document.getElementById('foot').innerHTML =
+    `${SL}: <code style="font-size:11px">${D.stageSource || '-'}</code> · 기준 BEP: <code style="font-size:11px">${D.bepSource}</code> · 임계 +${TH}%p`;
+
+  renderAlarm(SL);
+  renderMonths();
+
+  // 탭
+  const tabsEl = document.getElementById('tabs'); tabsEl.innerHTML = '';
+  [{ id:'summary', label:'요약', code:`${D.stores.length}개점` }].concat(D.stores.map(s => ({ id:s.code, label:s.name, code:s.code, sig:s.signal })))
+    .forEach((t, i) => {
+      const b = document.createElement('button'); b.className = 'tab' + (i===0?' active':''); b.dataset.id = t.id;
+      b.innerHTML = (t.sig ? `<span class="sig ${t.sig}"></span>` : '🚦 ') + `<span class="txt">${t.label}</span> <span class="code">${t.code}</span>`;
+      b.onclick = () => selectTab(t.id); tabsEl.appendChild(b);
+    });
+
+  // 요약 통계
+  const cnt = { good:0, warn:0, bad:0, mute:0 }; D.stores.forEach(s => cnt[s.signal]++);
+  document.getElementById('summary-stats').innerHTML = [
+    ['good','정상'],['warn','주의(경계)'],['bad','기준 초과'],['mute','대상 외']
+  ].map(([k,l]) => `<div class="stat ${k}"><div class="n">${cnt[k]}</div><div class="l"><span class="dot ${k}"></span>${l}</div></div>`).join('');
+
+  renderSummaryCards();
+  setupRefresh();
+}
+
+// 🚨 알람 배너 — 기준 초과 매장과, 그 매장에서 실제로 튄 항목을 한 줄로 요약
+function renderAlarm(SL){
+  const el = document.getElementById('alarm');
+  const bad = D.stores.filter(s => s.signal === 'bad');
+  if (!bad.length){
+    const warn = D.stores.filter(s => s.signal === 'warn').length;
+    el.innerHTML = `<div class="alarm good"><span class="ico">✅</span><div>
+      <b>${monthTitle(D.month)} ${SL} — 기준 초과 매장 없음</b>
+      ${warn ? `<div class="stores">경계(🟡) ${warn}개 매장은 확인 권장</div>` : ''}
+    </div></div>`;
+    return;
+  }
+  const detail = bad.map(s => {
+    const over = D.summaryRows.filter(r => (s.lines[r.code]?.diff ?? -9) > TH)
+      .map(r => `${r.label} +${s.lines[r.code].diff.toFixed(2)}`).join(', ');
+    return `${s.name}(${over})`;
+  }).join(' · ');
+  el.innerHTML = `<div class="alarm"><span class="ico">🚨</span><div>
+    <b>${monthTitle(D.month)} ${SL} — ${bad.length}개 매장이 기준 BEP 구성비를 +${TH}%p 넘겼습니다</b>
+    <div class="stores">${detail}</div>
+  </div></div>`;
+}
+
+// 🔄 "최신 데이터 가져오기" — ntfy로 이 PC에 신호 → pull→build→deploy → 갱신되면 자동 새로고침
+function setupRefresh(){
+  const wrap = document.getElementById('refresh-wrap');
+  if (!wrap) return;
+  if (!D.refresh || !D.refresh.topic || !D.refresh.token){ wrap.innerHTML = ''; return; }
+  wrap.innerHTML = `<button id="refreshBtn" class="refresh-btn">🔄 최신 데이터 가져오기</button><div id="refreshMsg" class="refresh-msg"></div>`;
+  const btn = document.getElementById('refreshBtn'), msg = document.getElementById('refreshMsg');
+  btn.onclick = async () => {
+    btn.disabled = true; msg.className = 'refresh-msg'; msg.textContent = '요청 보내는 중…';
+    const before = D.generatedAt;
+    try { await fetch('https://ntfy.sh/' + D.refresh.topic, { method:'POST', body: D.refresh.token }); }
+    catch(e){ msg.className = 'refresh-msg err'; msg.textContent = '요청 전송 실패 — 인터넷 연결을 확인하세요.'; btn.disabled = false; return; }
+    msg.textContent = 'PC가 받아 갱신 중… (최대 2~3분, 잠시 기다려 주세요)';
+    const pw = sessionStorage.getItem('dashpw') || '';
+    const started = Date.now(), TIMEOUT = 4 * 60 * 1000;
+    const poll = async () => {
+      if (Date.now() - started > TIMEOUT){ msg.className = 'refresh-msg err'; msg.textContent = 'PC가 꺼져 있거나 응답이 없습니다. PC 전원을 확인해 주세요.'; btn.disabled = false; return; }
+      try {
+        const r = await fetch('data.enc.json?' + Date.now());
+        if (r.ok){ const j = await r.json();
+          if (j && j.ct){ const nd = await decryptData(j, pw);
+            if (nd.generatedAt && nd.generatedAt !== before){
+              startApp(nd);
+              const m = document.getElementById('refreshMsg'); if (m){ m.className = 'refresh-msg ok'; m.textContent = '✅ 최신 데이터로 갱신됐습니다.'; }
+              return;
+            } } }
+      } catch {}
+      setTimeout(poll, 12000);
+    };
+    setTimeout(poll, 12000);
+  };
+}
+
+function selectTab(id){
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.id === id));
+  const sum = id === 'summary';
+  document.getElementById('panel-summary').classList.toggle('active', sum);
+  document.getElementById('panel-detail').classList.toggle('active', !sum);
+  if (!sum) renderDetail(D.stores.find(s => s.code === id));
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+function renderSummaryCards(){
+  const SL = D.stageLabel || '이니셜';
+  document.getElementById('summary-cards').innerHTML = D.stores.map(s => {
+    if (s.pending) return `<div class="card"><div class="card-h" onclick="selectTab('${s.code}')">
+      <div class="store"><span class="name">${s.brand} ${s.name}</span><span class="code">${s.code}</span></div>
+      <span class="pill mute">${SIGLABEL.mute}</span></div>
+      <div class="empty"><div class="big">${s.noBep ? '기준 BEP 미설정' : `${SL} 실적 미입력`}</div>
+      ${s.noBep ? '2026 BEP 워크북에 없는 신규 매장입니다.' : '원본 엑셀에 해당 매장 금액이 없습니다.'}</div></div>`;
+    const rows = D.summaryRows.map(r => {
+      const L = s.lines[r.code] || { iniPct:0, base:null, diff:null };
+      const d = L.diff, has = d != null, flag = has && d > TH;
+      const cls = !has ? 'ok' : (d > TH ? 'pos' : (d > 0.05 ? 'ok' : 'neg'));
+      const tag = !has ? '' : (d > TH ? '<span class="tag bad">초과</span>' : (d > 0.05 ? '<span class="tag warn">주의</span>' : '<span class="tag ok">OK</span>'));
+      return `<tr class="${flag?'rowflag':''} ${r.lv===2?'subrow':''}"><td>${r.lv===2?'└ ':''}${r.label}</td>
+        <td class="tnum">${L.iniPct.toFixed(1)}%</td><td class="tnum">${L.base==null?'–':L.base.toFixed(1)+'%'}</td>
+        <td class="diff ${cls} tnum">${!has?'–':(d>=0?'+':'−')+Math.abs(d).toFixed(2)}</td><td>${tag}</td></tr>`;
+    }).join('');
+    const rr = s.iniRev / s.bepRev * 100, rcls = s.iniRev >= s.bepRev ? 'good' : 'warn';
+    const op = s.opRatio ?? 0, opNeg = op < 0, opAmt = s.iniRev * op / 100;
+    const opRow = `<tr class="oprow"><td>영업이익 <span style="font-weight:400;color:var(--ink-3)">${fmt(opAmt)}</span></td>
+      <td class="tnum">${op.toFixed(1)}%</td><td class="tnum">0.0%</td>
+      <td class="diff ${opNeg?'pos':'neg'} tnum">${op>=0?'+':'−'}${Math.abs(op).toFixed(2)}</td>
+      <td>${opNeg?'<span class="tag bad">적자</span>':'<span class="tag good">흑자</span>'}</td></tr>`;
+    return `<div class="card ${s.signal==='bad'?'bad':''}">
+      <div class="card-h" onclick="selectTab('${s.code}')">
+        <div class="store"><span class="name">${s.brand} ${s.name}</span><span class="code">${s.code}</span></div>
+        <span class="pill ${s.signal}">${SIGLABEL[s.signal]}</span></div>
+      <div class="rev"><div class="grp"><span class="k">${SL} 매출</span><span class="v tnum">${fmt(s.iniRev)}</span></div>
+        <div class="grp"><span class="k">기준 BEP 매출</span><span class="v base tnum">${fmt(s.bepRev)}</span></div>
+        <span class="rate ${rcls} tnum">달성 ${rr.toFixed(1)}%</span></div>
+      <table><thead><tr><th>항목</th><th>${SL}%</th><th>기준BEP%</th><th>차이(%p)</th><th>상태</th></tr></thead><tbody>${rows}${opRow}</tbody></table>
+      <div class="golink">상세 전체 항목 보기 →</div></div>`;
+  }).join('');
+}
+
+function renderDetail(s, stage){
+  curDetailStore = s;
+  const body = document.getElementById('detail-body');
+  if (s.pending){
+    body.innerHTML = `<div class="detail-h"><div class="name">${s.brand} ${s.name}<span class="code">${s.code}</span></div><span class="pill mute">${SIGLABEL.mute}</span></div>
+      <div class="dtable-wrap"><div class="empty"><div class="big">${s.noBep ? '기준 BEP 미설정' : '실적 미입력'}</div>
+      ${s.noBep ? '2026 BEP 워크북에 이 매장 컬럼이 없어 대조할 수 없습니다.' : '원본 엑셀에 해당 매장 금액이 없습니다.'}</div></div>`; return;
+  }
+  const present = s.stages || {};
+  const order = STAGE_ORDER.filter(k => present[k]);
+  if (!stage || !present[stage]) stage = order[0] || 'ini';
+  const SS = present[stage] || { rev:0, cost:0, op:0, costSum:100, opRatio:0, signal:'mute' };
+  const sLabel = stageLabel(stage);
+
+  // 단계 세그먼트 컨트롤 (이니셜·미드 ‖ 가마감·실마감), 미제출 단계는 회색 비활성
+  const seg = STAGE_META.map(m => {
+    const on = !!present[m.k];
+    const div = m.k === 'final' ? '<span class="seg-div"></span>' : '';
+    const tip = m.tip + (on ? '' : ' · 아직 입력 시기 전');
+    return `${div}<button class="seg ${m.k===stage?'active':''}" ${on?'':'disabled'} title="${tip}"
+      onclick="renderDetail(curDetailStore,'${m.k}')">${m.label}</button>`;
+  }).join('');
+
+  const ref = v => (v ? fmt(v) : '–');   // 그 달의 전년·사업계획이 없으면 '–'
+  const rows = ACC.map(a => {
+    const L = s.lines[a.code] || { planPct:0, prevPct:0, base:null, stages:{} };
+    if (a.k === 'rev'){
+      const rr = SS.rev / s.bepRev * 100;
+      return `<tr class="lv1"><td class="acct">${a.n}</td>
+        <td class="tnum" style="color:var(--ink-3)">${ref(s.prevRev)}</td><td class="tnum" style="color:var(--ink-3)">${ref(s.planRev)}</td>
+        <td class="tnum">${fmt(SS.rev)}</td><td class="tnum">100.00%</td>
+        <td class="tnum" style="color:var(--ink-2)">기준 ${fmt(s.bepRev)}</td>
+        <td class="diff ${SS.rev>=s.bepRev?'neg':'ok'} tnum">달성 ${rr.toFixed(1)}%</td>
+        <td>${SS.rev>=s.bepRev?'<span class="tag ok">OK</span>':'<span class="tag warn">미달</span>'}</td><td class="memo-cell"></td></tr>`;
+    }
+    if (a.k === 'total'){
+      const cs = SS.costSum ?? 100;
+      return `<tr class="lv1 total"><td class="acct">${a.n}</td>
+        <td class="tnum" style="color:var(--ink-3)">${ref(s.prevCost)}</td><td class="tnum" style="color:var(--ink-3)">${ref(s.planCost)}</td>
+        <td class="tnum">${fmt(SS.cost)}</td><td class="tnum">${cs.toFixed(2)}%</td>
+        <td></td><td></td><td></td><td class="memo-cell"></td></tr>`;
+    }
+    if (a.k === 'op'){
+      const op = SS.opRatio ?? 0, amt = SS.op, neg = op < 0;
+      return `<tr class="lv1 op"><td class="acct">영업이익(매장)</td>
+        <td class="tnum" style="color:var(--ink-3)">${ref(s.prevOp)}</td><td class="tnum" style="color:var(--ink-3)">${ref(s.planOp)}</td>
+        <td class="tnum ${neg?'opneg':''}">${fmt(amt)}</td><td class="tnum ${neg?'opneg':''}">${op.toFixed(2)}%</td>
+        <td class="tnum" style="color:var(--ink-3)">기준 0</td>
+        <td class="diff ${neg?'pos':'neg'} tnum">${op>=0?'+':'−'}${Math.abs(op).toFixed(2)}</td>
+        <td>${neg?'<span class="tag bad">적자</span>':'<span class="tag good">흑자</span>'}</td><td class="memo-cell"></td></tr>`;
+    }
+    const st = L.stages?.[stage] || { amt:0, pct:0, diff:null };
+    const cost = isCost(a), has = st.diff != null;
+    const zero = !st.amt && !st.pct && !L.planPct && !L.prevPct && !L.base;   // null(참조 없음)도 0 취급
+    const flag = cost && has && st.diff > TH;
+    const cls = !has ? 'ok' : (st.diff > TH ? 'pos' : (st.diff > 0.05 ? 'ok' : (st.diff < 0 ? 'neg' : 'ok')));
+    let tag = ''; if (cost && has && !zero) tag = st.status==='over' ? '<span class="tag bad">초과</span>' : (st.status==='warn' ? '<span class="tag warn">주의</span>' : '<span class="tag ok">OK</span>');
+    const saved = zero ? '' : (localStorage.getItem(memoKey(s.code, a.code)) || '');
+    const memo = zero ? '' : `<input class="memo ${saved?'filled':''}" data-store="${s.code}" data-code="${a.code}" value="${saved.replace(/"/g,'&quot;')}" placeholder="사유 입력">`;
+    return `<tr class="lv${a.lv} ${flag?'rowflag':''} ${zero?'zero':''}"><td class="acct">${a.n}</td>
+      <td class="tnum" style="color:var(--ink-3)">${pct(L.prevPct)}</td>
+      <td class="tnum" style="color:var(--ink-3)">${pct(L.planPct)}</td>
+      <td class="tnum">${fmt(st.amt)}</td><td class="tnum">${pct(st.pct)}</td>
+      <td class="tnum" style="color:var(--ink-2)">${pct(L.base)}</td>
+      <td class="diff ${cls} tnum">${!has?'–':(st.diff>=0?'+':'−')+Math.abs(st.diff).toFixed(2)}</td>
+      <td>${tag}</td><td class="memo-cell">${memo}</td></tr>`;
+  }).join('');
+  body.innerHTML = `
+    <div class="detail-h"><div class="name">${s.brand} ${s.name}<span class="code">${s.code}</span></div>
+      <div class="detail-kpis">
+        <div class="kpi"><div class="k">${sLabel} 매출</div><div class="v tnum">${fmt(SS.rev)}</div></div>
+        <div class="kpi"><div class="k">기준 BEP 매출</div><div class="v tnum" style="color:var(--ink-2)">${fmt(s.bepRev)}</div></div>
+        <span class="pill ${SS.signal}">${SIGLABEL[SS.signal]}</span></div></div>
+    <div class="dtoolbar">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="segwrap">${seg}</div><span class="seg-cap">단계 선택 · 회색은 아직 입력 시기 전</span></div>
+      <label class="toggle"><input type="checkbox" checked onchange="document.getElementById('dtbody').classList.toggle('hidezero',this.checked)"> 0원 항목 숨기기</label></div>
+    <div class="dtable-wrap"><table class="dtable">
+      <thead><tr><th>계정 항목</th><th>전년동월</th><th>사업계획</th><th>${sLabel} 금액</th><th>${sLabel}%</th><th>기준 BEP%</th><th>차이(%p)</th><th>상태</th><th class="memoh">비고 (차질 사유)</th></tr></thead>
+      <tbody id="dtbody" class="hidezero">${rows}</tbody></table></div>
+    <p style="font-size:12px;color:var(--ink-3);margin:12px 2px 0">
+      · <b>차이·상태는 ${sLabel} 구성비 vs 기준 BEP</b>. 비용 구성비가 기준 BEP보다 <b style="color:var(--bad)">+${TH}%p 초과</b>하면 행이 빨강 → <b>비고</b>에 사유 입력(자동 저장).
+      전년동월·사업계획은 참고용(단계 무관). 회색은 미사용(0) 항목(상단 토글로 접기).</p>`;
+  body.querySelectorAll('.memo').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const k = memoKey(inp.dataset.store, inp.dataset.code);
+      if (inp.value) localStorage.setItem(k, inp.value); else localStorage.removeItem(k);
+      inp.classList.toggle('filled', !!inp.value);
+    });
+  });
+}
+</script>
+</body>
+</html>

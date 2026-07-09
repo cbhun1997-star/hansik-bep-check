@@ -1,0 +1,16 @@
+{
+  "months": [
+    {
+      "month": "202606",
+      "label": "가마감",
+      "stage": "final",
+      "generatedAt": "2026-07-09T09:51:34.284Z"
+    },
+    {
+      "month": "202607",
+      "label": "이니셜",
+      "stage": "ini",
+      "generatedAt": "2026-07-09T09:51:34.309Z"
+    }
+  ]
+}
